@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fisher & Frey. 책임의 점진적 이양 RGG 모델</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', 'Malgun Gothic', sans-serif;
+            background-color: #f4f7f9;
+            color: #1a202c;
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .main-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #2c3e50;
+            font-size: 2.3rem;
+            margin: 0;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        /* ★ [신규] GRR 영문 풀네임 설명 스타일 */
+        .english-title {
+            color: #5a67d8;
+            font-size: 1.4rem;
+            font-weight: 800;
+            margin-top: 8px;
+            margin-bottom: 2px;
+            letter-spacing: 0.5px;
+        }
+
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-top: 5px;
+        }
+
+        /* 1. 주도권 이양 가로 수직선 (Responsibility Axis) */
+        .axis-container {
+            width: 100%;
+            max-width: 950px;
+            margin-bottom: 45px;
+            padding: 20px 0;
+            position: relative;
+        }
+
+        .axis-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+            font-weight: 800;
+        }
+
+        .label-teacher-lead { color: #e74c3c; }
+        .label-student-lead { color: #2ecc71; }
+
+        .axis-bar-wrapper {
+            height: 40px;
+            width: 100%;
+            background: #e2e8f0;
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* 파스텔톤 주도권 전이 그라데이션 */
+        .axis-gradient-bar {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(to right, 
+                #ffb8b8 0%, 
+                #ffd3b6 33%, 
+                #fff9a6 66%, 
+                #d4a5ff 100%);
+            clip-path: polygon(0 0, 100% 45%, 100% 55%, 0% 100%);
+        }
+
+        .axis-marker-line {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            position: absolute;
+            top: 0;
+            padding: 0 5%;
+            box-sizing: border-box;
+        }
+
+        .marker {
+            width: 2px;
+            height: 40px;
+            background-color: rgba(255,255,255,0.5);
+        }
+
+        /* 2. RGG 단계별 카드 컨테이너 */
+        .grr-container {
+            width: 100%;
+            max-width: 950px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .grr-step {
+            background-color: #ffffff;
+            border-radius: 16px;
+            padding: 24px 30px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.03);
+            border-left: 12px solid #ccc;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+            min-height: 100px;
+        }
+
+        .grr-step:hover {
+            transform: scale(1.01);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.08);
+        }
+
+        /* 파스텔 테두리 매칭 및 구조적 크기 조정 */
+        .step-1 { border-left-color: #ffb8b8; width: 100%; }
+        .step-2 { border-left-color: #ffd3b6; width: 96%; margin: 0 auto; }
+        .step-3 { border-left-color: #fff9a6; width: 92%; margin: 0 auto; }
+        .step-4 { border-left-color: #d4a5ff; width: 88%; margin: 0 auto; }
+
+        .step-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .step-title-group {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .step-no {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: #b2bec3;
+        }
+
+        .step-name {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #2d3436;
+        }
+
+        .step-badge {
+            padding: 8px 18px;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: 800;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .step-1 .step-badge { background-color: #fff5f5; color: #c92a2a; }
+        .step-2 .step-badge { background-color: #fff9f0; color: #d9480f; }
+        .step-3 .step-badge { background-color: #fffdf2; color: #925302; }
+        .step-4 .step-badge { background-color: #f8f7ff; color: #6b21a8; }
+
+        /* 세부 내용 상자 인터랙션 */
+        .step-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, margin-top 0.4s ease;
+            color: #2d3436;
+            font-size: 1.1rem;
+            line-height: 1.8;
+        }
+
+        .step-content.open {
+            max-height: 400px;
+            margin-top: 20px;
+            border-top: 2px dashed #dfe6e9;
+            padding-top: 20px;
+        }
+
+        .step-content ul {
+            margin: 0;
+            padding-left: 25px;
+        }
+
+        .step-content li {
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .step-content strong {
+            color: #34495e;
+            font-weight: 800;
+        }
+
+        .footer-note {
+            margin-top: 60px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #b2bec3;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-header">
+        <h1>📐 Fisher & Frey. 책임의 점진적 이양 RGG 모델</h1>
+        <div class="english-title">GRR : Gradual Release of Responsibility</div>
+        <p class="subtitle">교실 교수·학습 중심: 교사로부터 학생에게로 넘어가는 인지적 주도권</p>
+    </div>
+
+    <div class="axis-container">
+        <div class="axis-labels">
+            <span class="label-teacher-lead">◀ 교사 주도 (Teacher Responsibility)</span>
+            <span class="label-student-lead">학생 주도 (Student Responsibility) ▶</span>
+        </div>
+        <div class="axis-bar-wrapper">
+            <div class="axis-gradient-bar"></div>
+            <div class="axis-marker-line">
+                <div class="marker"></div>
+                <div class="marker"></div>
+                <div class="marker"></div>
+                <div class="marker"></div>
+            </div>
+        </div>
+        <div class="ratio-labels" style="display: flex; justify-content: space-between; margin-top: 8px; font-weight: 800; color: #636e72;">
+            <span>Focused Instruction</span>
+            <span>Guided Instruction</span>
+            <span>Collaborative Learning</span>
+            <span>Independent Learning</span>
+        </div>
+    </div>
+
+    <div class="grr-container">
+        
+        <div class="grr-step step-1" onclick="toggleStep(1)">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <span class="step-no">01</span>
+                    <span class="step-name">직접 교수 (Focused Instruction)</span>
+                </div>
+                <span class="step-badge">"내가 보여줄게 (I do)"</span>
+            </div>
+            <div class="step-content" id="content-1">
+                <ul>
+                    <li><strong>교사의 역할:</strong> 수업의 명확한 목적(성취기준 및 탐구 질문)을 설정하고, 고차원적 인지 과정을 **생각 소리 내어 말하기(Think-aloud)**를 통해 모델링(시연)합니다.</li>
+                    <li><strong>학생의 상태:</strong> 교사의 시연을 관찰하며 지식의 구조와 해결 경로를 파악하고, 인지적 목표를 인지합니다.</li>
+                    <li><strong>핵심 메커니즘:</strong> 탐구의 뼈대를 세우기 위해 교사가 가장 강력한 **'초기 비계(Scaffolding)'**를 투입하는 단계입니다.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="grr-step step-2" onclick="toggleStep(2)">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <span class="step-no">02</span>
+                    <span class="step-name">안내 학습 (Guided Instruction)</span>
+                </div>
+                <span class="step-badge">"같이 해보자 (We do)"</span>
+            </div>
+            <div class="step-content" id="content-2">
+                <ul>
+                    <li><strong>교사의 역할:</strong> 일방적인 강독을 멈추고, 정교하게 기획된 **성찰적 발문(Questioning)**과 프롬프트를 던져 학생이 스스로 문제를 해결하도록 안내합니다.</li>
+                    <li><strong>학생의 상태:</strong> 교사의 안내에 따라 실시간 피드백을 받으며, 오개념을 수정하고 개념적 지식을 정교화합니다.</li>
+                    <li><strong>핵심 메커니즘:</strong> 오답이나 막힘이 발생했을 때 실시간 **'형성평가'**를 통해 맞춤형 힌트를 제공하는 밀착 유도 단계입니다.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="grr-step step-3" onclick="toggleStep(3)">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <span class="step-no">03</span>
+                    <span class="step-name">협력 학습 (Collaborative Learning)</span>
+                </div>
+                <span class="step-badge">"너희끼리 해봐 (You do it together)"</span>
+            </div>
+            <div class="step-content" id="content-3">
+                <ul>
+                    <li><strong>교사의 역할:</strong> 무대 중심에서 물러나 관찰자이자 촉진자(Facilitator)가 되며, 모둠별 탐구 과정을 순회하며 필요시에만 제한적인 비계를 제공합니다.</li>
+                    <li><strong>학생의 상태:</strong> 동료들과 협력하여 복잡한 수행 과제를 해결하고, 서로 의견을 논증하며 **상호작용 속에서 배움을 확장**합니다.</li>
+                    <li><strong>핵심 메커니즘:</strong> 교사가 비계를 서서히 거두어가는 **'페이딩(Fading)'**이 본격화되며, 학생 집단의 공동 효능감이 극대화되는 단계입니다.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="grr-step step-4" onclick="toggleStep(4)">
+            <div class="step-header">
+                <div class="step-title-group">
+                    <span class="step-no">04</span>
+                    <span class="step-name">독립 학습 (Independent Learning)</span>
+                </div>
+                <span class="step-badge">"혼자서도 잘해요 (You do it alone)"</span>
+            </div>
+            <div class="step-content" id="content-4">
+                <ul>
+                    <li><strong>교사의 역할:</strong> 개입을 전면 차단하고, 최종 결과물과 성찰 일지를 통해 학습자의 완전한 성취 수준을 확인 및 평가합니다.</li>
+                    <li><strong>학생의 상태:</strong> 완전한 주도권และ 책임감을 가지고, 배운 개념적 지식을 **새로운 맥락이나 실생활의 문제에 스스로 전이(Transfer)**시킵니다.</li>
+                    <li><strong>핵심 메커니즘:</strong> 비계가 100% 제거된 상태에서 학습자의 **'자기주도성'**과 고차원적 전이 능력이 발현되는 최종 안착 단계입니다.</li>
+                </ul>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="footer-note">
+        Original Framework by Pearson & Gallagher (1983) / Fisher & Frey (2008) | Designed by Edugraphy Lab
+    </div>
+
+    <script>
+        function toggleStep(n) {
+            const content = document.getElementById(`content-${n}`);
+            content.classList.toggle('open');
+        }
+    </script>
+</body>
+</html>
